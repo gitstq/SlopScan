@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SlopScan - AI Slop Detector</title>
+<style>
+/* ============================================
+   CSS Variables & Theme System
+   ============================================ */
+:root {
+  /* Dark theme (default) */
+  --bg-primary: #0f0f1a;
+  --bg-secondary: #1a1a2e;
+  --bg-card: #1e1e36;
+  --bg-card-hover: #252545;
+  --bg-input: #16162a;
+  --bg-modal: #1a1a2eee;
+  --border-color: #2d2d50;
+  --border-focus: #6366f1;
+  --text-primary: #e8e8f0;
+  --text-secondary: #a0a0c0;
+  --text-muted: #6b6b8a;
+  --accent-1: #6366f1;
+  --accent-2: #8b5cf6;
+  --accent-gradient: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+  --accent-gradient-hover: linear-gradient(135deg, #818cf8, #a78bfa, #c4b5fd);
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #22c55e;
+  --info: #3b82f6;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Category colors */
+  --cat-filler: #f59e0b;
+  --cat-cliche: #ef4444;
+  --cat-hedging: #8b5cf6;
+  --cat-hyperbole: #ec4899;
+  --cat-redundancy: #06b6d4;
+  --cat-metaphor: #f97316;
+  --cat-structural: #22c55e;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f5f5ff;
+  --bg-secondary: #eeeef8;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8f8ff;
+  --bg-input: #f0f0fa;
+  --bg-modal: #ffffffee;
+  --border-color: #d0d0e0;
+  --border-focus: #6366f1;
+  --text-primary: #1a1a2e;
+  --text-secondary: #4a4a6a;
+  --text-muted: #8888a8;
+  --shadow-sm: 0 2px 8px rgba(100,100,150,0.1);
+  --shadow-md: 0 4px 16px rgba(100,100,150,0.15);
+  --shadow-lg: 0 8px 32px rgba(100,100,150,0.2);
+}
+
+/* ============================================
+   Reset & Base
+   ============================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  transition: var(--transition);
+}
+
+/* ============================================
+   Header
+   ============================================ */
+.header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  padding: 16px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--accent-gradient);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 0 20px rgba(99,102,241,0.3);
+}
+
+.logo-text {
+  font-size: 22px;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+.logo-tagline {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============================================
+   Buttons
+   ============================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-1);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--accent-gradient);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 0 20px rgba(99,102,241,0.25);
+}
+
+.btn-primary:hover {
+  background: var(--accent-gradient-hover);
+  box-shadow: 0 0 30px rgba(99,102,241,0.4);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-icon {
+  padding: 8px;
+  min-width: 36px;
+  justify-content: center;
+}
+
+.btn-group {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-group .btn {
+  border-radius: 0;
+}
+
+.btn-group .btn:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.btn-group .btn:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* ============================================
+   Main Layout
+   ============================================ */
+.main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  min-height: calc(100vh - 80px);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.panel-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title-icon {
+  font-size: 16px;
+}
+
+/* ============================================
+   Textarea
+   ============================================ */
+.textarea-wrapper {
+  position: relative;
+  flex: 1;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 300px;
+  max-height: 60vh;
+  padding: 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.7;
+  resize: vertical;
+  transition: var(--transition);
+  font-family: inherit;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+}
+
+.textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.char-count {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* ============================================
+   Action Bar
+   ============================================ */
+.action-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.action-bar .btn-primary {
+  flex: 1;
+  justify-content: center;
+  min-width: 120px;
+}
+
+/* ============================================
+   Stats Panel
+   ============================================ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-align: center;
+  transition: var(--transition);
+}
+
+.stat-card:hover {
+  border-color: var(--accent-1);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.2;
+}
+
+.stat-value.score-high {
+  background: linear-gradient(135deg, #ef4444, #f97316);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.stat-value.score-medium {
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.stat-value.score-low {
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+/* ============================================
+   Score Bar
+   ============================================ */
+.score-bar-wrapper {
+  margin-top: 12px;
+}
+
+.score-bar-bg {
+  height: 8px;
+  background: var(--bg-input);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s;
+  background: var(--accent-gradient);
+}
+
+.score-bar-fill.high {
+  background: linear-gradient(90deg, #ef4444, #f97316);
+}
+
+.score-bar-fill.medium {
+  background: linear-gradient(90deg, #f59e0b, #eab308);
+}
+
+.score-bar-fill.low {
+  background: linear-gradient(90deg, #22c55e, #10b981);
+}
+
+/* ============================================
+   Highlighted Text Result
+   ============================================ */
+.result-text {
+  min-height: 200px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  line-height: 1.8;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.result-text::-webkit-scrollbar {
+  width: 6px;
+}
+
+.result-text::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.result-text::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+
+/* Slop highlight styles */
+.slop-mark {
+  border-radius: 3px;
+  padding: 1px 3px;
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition);
+  font-weight: 500;
+}
+
+.slop-mark:hover {
+  filter: brightness(1.2);
+}
+
+.slop-mark[data-cat="filler"] {
+  background: rgba(245, 158, 11, 0.25);
+  border-bottom: 2px solid var(--cat-filler);
+}
+
+.slop-mark[data-cat="cliche"] {
+  background: rgba(239, 68, 68, 0.25);
+  border-bottom: 2px solid var(--cat-cliche);
+}
+
+.slop-mark[data-cat="hedging"] {
+  background: rgba(139, 92, 246, 0.25);
+  border-bottom: 2px solid var(--cat-hedging);
+}
+
+.slop-mark[data-cat="hyperbole"] {
+  background: rgba(236, 72, 153, 0.25);
+  border-bottom: 2px solid var(--cat-hyperbole);
+}
+
+.slop-mark[data-cat="redundancy"] {
+  background: rgba(6, 182, 212, 0.25);
+  border-bottom: 2px solid var(--cat-redundancy);
+}
+
+.slop-mark[data-cat="metaphor"] {
+  background: rgba(249, 115, 22, 0.25);
+  border-bottom: 2px solid var(--cat-metaphor);
+}
+
+.slop-mark[data-cat="structural"] {
+  background: rgba(34, 197, 94, 0.25);
+  border-bottom: 2px solid var(--cat-structural);
+}
+
+/* Tooltip */
+.slop-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-primary);
+  white-space: nowrap;
+  z-index: 200;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+.slop-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--border-color);
+}
+
+.slop-mark:hover .slop-tooltip {
+  display: block;
+}
+
+.slop-tooltip-cat {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.slop-tooltip-suggestion {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* ============================================
+   Category Filter
+   ============================================ */
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cat-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.cat-filter:hover {
+  border-color: var(--text-muted);
+}
+
+.cat-filter.active {
+  color: #fff;
+  border-color: transparent;
+}
+
+.cat-filter[data-cat="filler"].active { background: var(--cat-filler); }
+.cat-filter[data-cat="cliche"].active { background: var(--cat-cliche); }
+.cat-filter[data-cat="hedging"].active { background: var(--cat-hedging); }
+.cat-filter[data-cat="hyperbole"].active { background: var(--cat-hyperbole); }
+.cat-filter[data-cat="redundancy"].active { background: var(--cat-redundancy); }
+.cat-filter[data-cat="metaphor"].active { background: var(--cat-metaphor); }
+.cat-filter[data-cat="structural"].active { background: var(--cat-structural); }
+
+.cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.cat-filter[data-cat="filler"] .cat-dot { background: var(--cat-filler); }
+.cat-filter[data-cat="cliche"] .cat-dot { background: var(--cat-cliche); }
+.cat-filter[data-cat="hedging"] .cat-dot { background: var(--cat-hedging); }
+.cat-filter[data-cat="hyperbole"] .cat-dot { background: var(--cat-hyperbole); }
+.cat-filter[data-cat="redundancy"] .cat-dot { background: var(--cat-redundancy); }
+.cat-filter[data-cat="metaphor"] .cat-dot { background: var(--cat-metaphor); }
+.cat-filter[data-cat="structural"] .cat-dot { background: var(--cat-structural); }
+
+/* ============================================
+   Findings List
+   ============================================ */
+.findings-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.findings-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.findings-list::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+
+.findings-group {
+  margin-bottom: 12px;
+}
+
+.findings-group-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.findings-group-count {
+  font-size: 11px;
+  background: var(--bg-input);
+  padding: 1px 6px;
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.finding-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  transition: var(--transition);
+  cursor: default;
+}
+
+.finding-item:hover {
+  background: var(--bg-input);
+}
+
+.finding-phrase {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.finding-suggestion {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* ============================================
+   Empty State
+   ============================================ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  text-align: center;
+  gap: 12px;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  opacity: 0.5;
+}
+
+.empty-state-text {
+  font-size: 14px;
+}
+
+/* ============================================
+   Modal
+   ============================================ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.modal-close:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.modal-body {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.modal-body h3 {
+  color: var(--text-primary);
+  font-size: 16px;
+  margin: 16px 0 8px;
+}
+
+.modal-body p {
+  margin-bottom: 8px;
+}
+
+.help-cat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  margin-bottom: 6px;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+}
+
+.help-cat-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.help-cat-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.help-cat-desc {
+  font-size: 13px;
+}
+
+/* ============================================
+   Toast
+   ============================================ */
+.toast-container {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px 20px;
+  font-size: 13px;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  animation: toastIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.toast.success { border-left: 3px solid var(--success); }
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.info { border-left: 3px solid var(--info); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(20px); }
+}
+
+/* ============================================
+   Dropdown (Export)
+   ============================================ */
+.dropdown-wrapper {
+  position: relative;
+}
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  z-index: 200;
+  min-width: 160px;
+  overflow: hidden;
+  animation: dropIn 0.2s ease;
+}
+
+.dropdown-menu.active {
+  display: block;
+}
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: var(--transition);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.dropdown-item:hover {
+  background: var(--bg-input);
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+@media (max-width: 900px) {
+  .main {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-controls {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .action-bar {
+    flex-direction: column;
+  }
+
+  .action-bar .btn-primary {
+    width: 100%;
+  }
+
+  .modal {
+    padding: 20px;
+    margin: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 12px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
+
+  .category-filters {
+    gap: 4px;
+  }
+
+  .cat-filter {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+}
+
+/* ============================================
+   Scrollbar (global)
+   ============================================ */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ============================================
+   Utility
+   ============================================ */
+.hidden { display: none !important; }
+.text-center { text-align: center; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mb-8 { margin-bottom: 8px; }
+.gap-4 { gap: 4px; }
+.flex-wrap { flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<!-- ============================================
+     Header
+     ============================================ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      <span class="logo-text">SlopScan</span>
+      <span class="logo-tagline" data-i18n="tagline">AI Slop Detector</span>
+    </div>
+    <div class="header-controls">
+      <button class="btn btn-sm" id="btnLang" onclick="toggleLang()" title="Switch Language">
+        <span id="langLabel">EN / 中</span>
+      </button>
+      <button class="btn btn-sm btn-icon" id="btnTheme" onclick="toggleTheme()" title="Toggle Theme">
+        <span id="themeIcon">&#9790;</span>
+      </button>
+      <button class="btn btn-sm" onclick="showHelp()" title="Help">
+        <span>?</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================
+     Main Content
+     ============================================ -->
+<main class="main">
+  <!-- Left Panel: Input -->
+  <div class="panel">
+    <div class="panel-card" style="flex:1; display:flex; flex-direction:column;">
+      <div class="panel-title">
+        <span class="panel-title-icon">&#9998;</span>
+        <span data-i18n="inputTitle">Input Text</span>
+      </div>
+      <div class="textarea-wrapper" style="flex:1;">
+        <textarea class="textarea" id="inputText" data-i18n-placeholder="inputPlaceholder" placeholder="Paste or type your text here to scan for AI-generated slop..."></textarea>
+        <div class="char-count"><span id="charCount">0</span> <span data-i18n="chars">chars</span></div>
+      </div>
+      <div class="mt-16">
+        <div class="action-bar">
+          <button class="btn btn-primary" onclick="scanText()" data-i18n="scanBtn">
+            &#128269; Scan Text
+          </button>
+          <button class="btn" onclick="loadExample('en')" data-i18n="exampleEn">EN Example</button>
+          <button class="btn" onclick="loadExample('zh')" data-i18n="exampleZh">中文示例</button>
+          <button class="btn" onclick="clearAll()" data-i18n="clearBtn">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Results -->
+  <div class="panel">
+    <!-- Stats -->
+    <div class="panel-card" id="statsPanel">
+      <div class="panel-title">
+        <span class="panel-title-icon">&#128200;</span>
+        <span data-i18n="statsTitle">Statistics</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statScore">--</div>
+          <div class="stat-label" data-i18n="slopScore">Slop Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statCount">--</div>
+          <div class="stat-label" data-i18n="detections">Detections</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statPurity">--</div>
+          <div class="stat-label" data-i18n="purity">Purity</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statWords">--</div>
+          <div class="stat-label" data-i18n="wordCount">Words</div>
+        </div>
+      </div>
+      <div class="score-bar-wrapper">
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" id="scoreBar" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Filters -->
+    <div class="panel-card" id="filterPanel" style="display:none;">
+      <div class="panel-title">
+        <span class="panel-title-icon">&#127912;</span>
+        <span data-i18n="filterTitle">Category Filter</span>
+      </div>
+      <div class="category-filters" id="categoryFilters"></div>
+    </div>
+
+    <!-- Highlighted Result -->
+    <div class="panel-card" style="flex:1; display:flex; flex-direction:column;">
+      <div class="panel-title">
+        <span class="panel-title-icon">&#128270;</span>
+        <span data-i18n="resultTitle">Scan Results</span>
+        <div style="flex:1;"></div>
+        <div class="dropdown-wrapper">
+          <button class="btn btn-sm" onclick="toggleExportMenu()" data-i18n="exportBtn">Export &#9662;</button>
+          <div class="dropdown-menu" id="exportMenu">
+            <button class="dropdown-item" onclick="exportAs('txt')">TXT</button>
+            <button class="dropdown-item" onclick="exportAs('json')">JSON</button>
+            <button class="dropdown-item" onclick="exportAs('md')">Markdown</button>
+          </div>
+        </div>
+      </div>
+      <div class="result-text" id="resultText">
+        <div class="empty-state">
+          <div class="empty-state-icon">&#128196;</div>
+          <div class="empty-state-text" data-i18n="emptyState">Enter text and click "Scan Text" to begin analysis</div>
+        </div>
+      </div>
+      <div class="mt-16">
+        <button class="btn btn-primary btn-sm" onclick="cleanText()" id="btnClean" style="width:100%; justify-content:center; display:none;" data-i18n="cleanBtn">
+          &#128737; One-Click Purify
+        </button>
+      </div>
+    </div>
+
+    <!-- Findings List -->
+    <div class="panel-card" id="findingsPanel" style="display:none;">
+      <div class="panel-title">
+        <span class="panel-title-icon">&#128220;</span>
+        <span data-i18n="findingsTitle">Detailed Findings</span>
+      </div>
+      <div class="findings-list" id="findingsList"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ============================================
+     Help Modal
+     ============================================ -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="helpTitle">How to Use SlopScan</div>
+      <button class="modal-close" onclick="closeHelp()">&times;</button>
+    </div>
+    <div class="modal-body" id="helpBody">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     Toast Container
+     ============================================ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================
+     JavaScript
+     ============================================ -->
+<script>
+/* ============================================
+   I18N - Internationalization
+   ============================================ */
+const i18n = {
+  en: {
+    tagline: 'AI Slop Detector',
+    inputTitle: 'Input Text',
+    inputPlaceholder: 'Paste or type your text here to scan for AI-generated slop...',
+    chars: 'chars',
+    scanBtn: 'Scan Text',
+    exampleEn: 'EN Example',
+    exampleZh: 'CN Example',
+    clearBtn: 'Clear',
+    statsTitle: 'Statistics',
+    slopScore: 'Slop Score',
+    detections: 'Detections',
+    purity: 'Purity',
+    wordCount: 'Words',
+    filterTitle: 'Category Filter',
+    resultTitle: 'Scan Results',
+    exportBtn: 'Export \u25BE',
+    cleanBtn: '\uD83D\uDEE1\uFE0F One-Click Purify',
+    findingsTitle: 'Detailed Findings',
+    emptyState: 'Enter text and click "Scan Text" to begin analysis',
+    helpTitle: 'How to Use SlopScan',
+    toastScanDone: 'Scan complete! Found {n} instances of slop.',
+    toastCleanDone: 'Text purified! Removed {n} instances.',
+    toastExportDone: 'Exported as {fmt} successfully.',
+    toastCleared: 'All cleared.',
+    toastNoText: 'Please enter some text first.',
+    helpIntro: 'SlopScan detects cliched, formulaic expressions commonly generated by AI language models. It supports both English and Chinese text analysis.',
+    helpHowTo: 'How to Use',
+    helpStep1: 'Paste or type your text in the input area on the left.',
+    helpStep2: 'Click "Scan Text" to analyze. Results appear on the right.',
+    helpStep3: 'Hover over highlighted phrases to see category and suggestions.',
+    helpStep4: 'Use category filters to focus on specific types of slop.',
+    helpStep5: 'Click "One-Click Purify" to auto-remove detected phrases.',
+    helpStep6: 'Export results in TXT, JSON, or Markdown format.',
+    helpCategories: 'Detection Categories',
+    helpScoring: 'Scoring',
+    helpScoringDesc: 'The Slop Score (0-10) is calculated based on the number and severity of detected phrases, normalized per 1000 characters. Higher scores indicate more AI-generated slop.',
+    catAll: 'All',
+    catFiller: 'Filler Words',
+    catCliche: 'Clichés',
+    catHedging: 'Hedging',
+    catHyperbole: 'Hyperbole',
+    catRedundancy: 'Redundancy',
+    catMetaphor: 'Overused Metaphors',
+    catStructural: 'Structural Slop',
+    catFillerDesc: 'Unnecessary filler phrases that add no meaning.',
+    catClicheDesc: 'Overused buzzwords and tired expressions.',
+    catHedgingDesc: 'Vague, non-committal language that weakens statements.',
+    catHyperboleDesc: 'Extreme exaggerations that overstate claims.',
+    catRedundancyDesc: 'Expressions with unnecessary repetition.',
+    catMetaphorDesc: 'Metaphors and analogies that have been used to death.',
+    catStructuralDesc: 'Formulaic sentence structures typical of AI output.',
+    noFindings: 'No findings in this category.',
+  },
+  zh: {
+    tagline: 'AI 套路表达检测器',
+    inputTitle: '输入文本',
+    inputPlaceholder: '在此粘贴或输入文本，检测AI生成的套路化表达...',
+    chars: '字',
+    scanBtn: '扫描文本',
+    exampleEn: '英文示例',
+    exampleZh: '中文示例',
+    clearBtn: '清空',
+    statsTitle: '统计数据',
+    slopScore: '套路评分',
+    detections: '检出数',
+    purity: '纯净度',
+    wordCount: '字数',
+    filterTitle: '类别筛选',
+    resultTitle: '扫描结果',
+    exportBtn: '导出 \u25BE',
+    cleanBtn: '\uD83D\uDEE1\uFE0F 一键净化',
+    findingsTitle: '详细发现',
+    emptyState: '输入文本后点击"扫描文本"开始分析',
+    helpTitle: '如何使用 SlopScan',
+    toastScanDone: '扫描完成！发现 {n} 处套路表达。',
+    toastCleanDone: '净化完成！移除了 {n} 处套路表达。',
+    toastExportDone: '已成功导出为 {fmt} 格式。',
+    toastCleared: '已全部清空。',
+    toastNoText: '请先输入文本。',
+    helpIntro: 'SlopScan 可以检测AI语言模型生成的套路化、模板化表达，支持中英文双语分析。',
+    helpHowTo: '使用方法',
+    helpStep1: '在左侧输入区域粘贴或输入文本。',
+    helpStep2: '点击"扫描文本"进行分析，结果将显示在右侧。',
+    helpStep3: '鼠标悬停在高亮短语上可查看类别和修改建议。',
+    helpStep4: '使用类别筛选器聚焦特定类型的套路表达。',
+    helpStep5: '点击"一键净化"自动移除检测到的短语。',
+    helpStep6: '支持导出为 TXT、JSON、Markdown 格式。',
+    helpCategories: '检测类别',
+    helpScoring: '评分说明',
+    helpScoringDesc: '套路评分（0-10分）根据检测到的短语数量和严重程度计算，按每1000字标准化。分数越高表示AI套路表达越多。',
+    catAll: '全部',
+    catFiller: '填充词',
+    catCliche: '陈词滥调',
+    catHedging: '模糊措辞',
+    catHyperbole: '夸张表达',
+    catRedundancy: '冗余表达',
+    catMetaphor: '滥用比喻',
+    catStructural: '结构套路',
+    catFillerDesc: '不增加任何意义的填充短语。',
+    catClicheDesc: '被过度使用的流行语和陈旧表达。',
+    catHedgingDesc: '模糊、不明确的语言，削弱了表达的力度。',
+    catHyperboleDesc: '极端的夸张，过度夸大陈述。',
+    catRedundancyDesc: '包含不必要重复的表达。',
+    catMetaphorDesc: '被用滥了的比喻和类比。',
+    catStructuralDesc: 'AI输出中典型的公式化句式结构。',
+    noFindings: '该类别下未发现套路表达。',
+  }
+};
+
+let currentLang = 'en';
+let currentTheme = 'dark';
+let lastResults = null;
+let activeCategories = new Set(['filler','cliche','hedging','hyperbole','redundancy','metaphor','structural']);
+
+/* ============================================
+   English Detection Rules
+   ============================================ */
+const enRules = {
+  filler: [
+    { phrase: "it's important to note that", suggestion: "remove or state directly" },
+    { phrase: "it is important to note that", suggestion: "remove or state directly" },
+    { phrase: "it's worth noting that", suggestion: "remove or state directly" },
+    { phrase: "it is worth noting that", suggestion: "remove or state directly" },
+    { phrase: "it should be noted that", suggestion: "remove or state directly" },
+    { phrase: "needless to say", suggestion: "remove" },
+    { phrase: "at the end of the day", suggestion: "ultimately" },
+    { phrase: "when it comes to", suggestion: "regarding" },
+    { phrase: "in order to", suggestion: "to" },
+    { phrase: "for the purpose of", suggestion: "to" },
+    { phrase: "in the context of", suggestion: "in" },
+    { phrase: "with regard to", suggestion: "about" },
+    { phrase: "as a matter of fact", suggestion: "remove" },
+    { phrase: "it goes without saying", suggestion: "remove" },
+    { phrase: "it is essential to understand", suggestion: "remove" },
+    { phrase: "it's essential to understand", suggestion: "remove" },
+    { phrase: "the fact of the matter is", suggestion: "remove" },
+    { phrase: "it must be emphasized that", suggestion: "remove" },
+    { phrase: "it must be stressed that", suggestion: "remove" },
+    { phrase: "it cannot be overstated that", suggestion: "remove" },
+    { phrase: "it is crucial to recognize", suggestion: "remove" },
+    { phrase: "it's crucial to recognize", suggestion: "remove" },
+    { phrase: "taking into consideration", suggestion: "considering" },
+    { phrase: "due to the fact that", suggestion: "because" },
+    { phrase: "in light of the fact that", suggestion: "because" },
+    { phrase: "on account of", suggestion: "because" },
+    { phrase: "for all intents and purposes", suggestion: "remove" },
+    { phrase: "last but not least", suggestion: "finally" },
+    { phrase: "first and foremost", suggestion: "first" },
+    { phrase: "in this day and age", suggestion: "today" },
+  ],
+  cliche: [
+    { phrase: "game-changer", suggestion: "use a specific description" },
+    { phrase: "game changer", suggestion: "use a specific description" },
+    { phrase: "paradigm shift", suggestion: "describe the actual change" },
+    { phrase: "cutting-edge", suggestion: "advanced / latest" },
+    { phrase: "cutting edge", suggestion: "advanced / latest" },
+    { phrase: "state-of-the-art", suggestion: "modern / advanced" },
+    { phrase: "state of the art", suggestion: "modern / advanced" },
+    { phrase: "leverage", suggestion: "use" },
+    { phrase: "synergy", suggestion: "cooperation" },
+    { phrase: "innovative", suggestion: "describe what is new" },
+    { phrase: "disruptive", suggestion: "describe the impact" },
+    { phrase: "best practices", suggestion: "effective methods" },
+    { phrase: "best practice", suggestion: "effective method" },
+    { phrase: "think outside the box", suggestion: "be creative" },
+    { phrase: "move the needle", suggestion: "show measurable impact" },
+    { phrase: "circle back", suggestion: "revisit" },
+    { phrase: "touch base", suggestion: "contact" },
+    { phrase: "deep dive", suggestion: "examine closely" },
+    { phrase: "deep-dive", suggestion: "examine closely" },
+    { phrase: "low-hanging fruit", suggestion: "easy wins" },
+    { phrase: "value proposition", suggestion: "benefit" },
+    { phrase: "bandwidth", suggestion: "capacity" },
+    { phrase: "holistic approach", suggestion: "comprehensive approach" },
+    { phrase: "robust solution", suggestion: "reliable solution" },
+    { phrase: "streamline", suggestion: "simplify" },
+    { phrase: "empower", suggestion: "enable / support" },
+    { phrase: "stakeholder", suggestion: "person involved" },
+    { phrase: "actionable insights", suggestion: "useful findings" },
+    { phrase: "drill down", suggestion: "examine in detail" },
+    { phrase: "onboard", suggestion: "integrate / welcome" },
+    { phrase: "optimize", suggestion: "improve" },
+  ],
+  hedging: [
+    { phrase: "to some extent", suggestion: "state your position clearly" },
+    { phrase: "it could be argued that", suggestion: "state the argument directly" },
+    { phrase: "some might say", suggestion: "state the view directly" },
+    { phrase: "in a way", suggestion: "be specific" },
+    { phrase: "more or less", suggestion: "be precise" },
+    { phrase: "to a certain degree", suggestion: "be specific" },
+    { phrase: "it seems that", suggestion: "state directly" },
+    { phrase: "it appears that", suggestion: "state directly" },
+    { phrase: "arguably", suggestion: "remove or state your argument" },
+    { phrase: "arguably so", suggestion: "remove or state your argument" },
+    { phrase: "it is possible that", suggestion: "state the possibility directly" },
+    { phrase: "it's possible that", suggestion: "state the possibility directly" },
+    { phrase: "there is a chance that", suggestion: "state the risk directly" },
+    { phrase: "one could argue", suggestion: "make the argument directly" },
+    { phrase: "it might be the case that", suggestion: "remove" },
+    { phrase: "it would seem that", suggestion: "state directly" },
+    { phrase: "generally speaking", suggestion: "remove" },
+    { phrase: "for the most part", suggestion: "remove" },
+    { phrase: "in general", suggestion: "remove" },
+    { phrase: "it is widely believed", suggestion: "cite sources or remove" },
+    { phrase: "it is often said", suggestion: "cite sources or remove" },
+    { phrase: "many people believe", suggestion: "cite sources or remove" },
+    { phrase: "it is not unreasonable to suggest", suggestion: "state directly" },
+    { phrase: "it's not unreasonable to suggest", suggestion: "state directly" },
+    { phrase: "one might consider", suggestion: "state directly" },
+    { phrase: "it is fair to say", suggestion: "state directly" },
+    { phrase: "it's fair to say", suggestion: "state directly" },
+    { phrase: "it bears mentioning", suggestion: "state directly" },
+    { phrase: "it's worth pointing out", suggestion: "state directly" },
+  ],
+  hyperbole: [
+    { phrase: "absolutely essential", suggestion: "essential" },
+    { phrase: "completely unique", suggestion: "unique" },
+    { phrase: "literally", suggestion: "remove unless truly literal" },
+    { phrase: "utterly", suggestion: "remove" },
+    { phrase: "totally", suggestion: "remove" },
+    { phrase: "revolutionary", suggestion: "describe the actual change" },
+    { phrase: "groundbreaking", suggestion: "describe the actual change" },
+    { phrase: "world-class", suggestion: "describe quality specifically" },
+    { phrase: "unprecedented", suggestion: "describe what is new" },
+    { phrase: "never before seen", suggestion: "describe what is new" },
+    { phrase: "like never before", suggestion: "remove" },
+    { phrase: "transformative", suggestion: "describe the transformation" },
+    { phrase: "life-changing", suggestion: "describe the impact" },
+    { phrase: "mind-blowing", suggestion: "describe the impact" },
+    { phrase: "stunning", suggestion: "describe specifically" },
+    { phrase: "incredible", suggestion: "describe specifically" },
+    { phrase: "amazing", suggestion: "describe specifically" },
+    { phrase: "extraordinary", suggestion: "describe specifically" },
+    { phrase: "remarkable", suggestion: "describe specifically" },
+    { phrase: "absolutely", suggestion: "remove" },
+    { phrase: "completely", suggestion: "remove unless truly complete" },
+    { phrase: "entirely", suggestion: "remove unless truly entire" },
+    { phrase: "wholly", suggestion: "remove" },
+    { phrase: "fundamentally", suggestion: "remove or be specific" },
+    { phrase: "drastically", suggestion: "describe the change" },
+    { phrase: "massively", suggestion: "describe the scale" },
+    { phrase: "phenomenal", suggestion: "describe specifically" },
+    { phrase: "astronomical", suggestion: "describe the scale" },
+  ],
+  redundancy: [
+    { phrase: "end result", suggestion: "result" },
+    { phrase: "exact same", suggestion: "same" },
+    { phrase: "revert back", suggestion: "revert" },
+    { phrase: "future plans", suggestion: "plans" },
+    { phrase: "past history", suggestion: "history" },
+    { phrase: "basic fundamentals", suggestion: "fundamentals" },
+    { phrase: "advance planning", suggestion: "planning" },
+    { phrase: "added bonus", suggestion: "bonus" },
+    { phrase: "free gift", suggestion: "gift" },
+    { phrase: "unexpected surprise", suggestion: "surprise" },
+    { phrase: "close proximity", suggestion: "proximity" },
+    { phrase: "collaborate together", suggestion: "collaborate" },
+    { phrase: "join together", suggestion: "join" },
+    { phrase: "merge together", suggestion: "merge" },
+    { phrase: "combine together", suggestion: "combine" },
+    { phrase: "repeat again", suggestion: "repeat" },
+    { phrase: "return back", suggestion: "return" },
+    { phrase: "reduce down", suggestion: "reduce" },
+    { phrase: "ascend up", suggestion: "ascend" },
+    { phrase: "descend down", suggestion: "descend" },
+    { phrase: "eliminate completely", suggestion: "eliminate" },
+    { phrase: "each and every", suggestion: "each" },
+    { phrase: "first and foremost", suggestion: "first" },
+    { phrase: "null and void", suggestion: "void" },
+    { phrase: "cease and desist", suggestion: "stop" },
+    { phrase: "true fact", suggestion: "fact" },
+    { phrase: "final outcome", suggestion: "outcome" },
+    { phrase: "mutual cooperation", suggestion: "cooperation" },
+    { phrase: "brief summary", suggestion: "summary" },
+  ],
+  metaphor: [
+    { phrase: "silver bullet", suggestion: "describe the actual solution" },
+    { phrase: "unlock potential", suggestion: "enable / realize" },
+    { phrase: "navigate the landscape", suggestion: "navigate" },
+    { phrase: "level the playing field", suggestion: "equalize" },
+    { phrase: "move the goalposts", suggestion: "change the criteria" },
+    { phrase: "think outside the box", suggestion: "be creative" },
+    { phrase: "push the envelope", suggestion: "innovate" },
+    { phrase: "raise the bar", suggestion: "improve standards" },
+    { phrase: "shift the paradigm", suggestion: "change the approach" },
+    { phrase: "boil the ocean", suggestion: "describe the scope" },
+    { phrase: "drink the kool-aid", suggestion: "describe the behavior" },
+    { phrase: "herd cats", suggestion: "manage a difficult group" },
+    { phrase: "low-hanging fruit", suggestion: "easy opportunities" },
+    { phrase: "on the same page", suggestion: "in agreement" },
+    { phrase: "hit the ground running", suggestion: "start quickly" },
+    { phrase: "ramp up", suggestion: "increase" },
+    { phrase: "scale up", suggestion: "expand" },
+    { phrase: "pivot", suggestion: "change direction" },
+    { phrase: "demystify", suggestion: "explain" },
+    { phrase: "unpack", suggestion: "analyze" },
+    { phrase: "leverage", suggestion: "use" },
+    { phrase: "catalyst", suggestion: "cause" },
+    { phrase: "ecosystem", suggestion: "system / network" },
+    { phrase: "journey", suggestion: "process" },
+    { phrase: "tapestry", suggestion: "mixture" },
+    { phrase: "landscape", suggestion: "field / area" },
+    { phrase: "blueprint", suggestion: "plan" },
+    { phrase: "roadmap", suggestion: "plan" },
+    { phrase: "pipeline", suggestion: "process" },
+    { phrase: "synergize", suggestion: "combine" },
+  ],
+  structural: [
+    { phrase: "in today's rapidly evolving", suggestion: "start directly with the topic" },
+    { phrase: "in today's fast-paced", suggestion: "start directly with the topic" },
+    { phrase: "in today's dynamic", suggestion: "start directly with the topic" },
+    { phrase: "let's dive right in", suggestion: "remove and start directly" },
+    { phrase: "let's dive in", suggestion: "remove and start directly" },
+    { phrase: "it's worth mentioning that", suggestion: "state directly" },
+    { phrase: "it is worth mentioning that", suggestion: "state directly" },
+    { phrase: "as we navigate", suggestion: "remove" },
+    { phrase: "in an increasingly", suggestion: "remove" },
+    { phrase: "it is no secret that", suggestion: "state directly" },
+    { phrase: "it's no secret that", suggestion: "state directly" },
+    { phrase: "now more than ever", suggestion: "remove" },
+    { phrase: "it is evident that", suggestion: "state directly" },
+    { phrase: "it's evident that", suggestion: "state directly" },
+    { phrase: "it is clear that", suggestion: "state directly" },
+    { phrase: "it's clear that", suggestion: "state directly" },
+    { phrase: "it is undeniable that", suggestion: "state directly" },
+    { phrase: "it's undeniable that", suggestion: "state directly" },
+    { phrase: "in conclusion", suggestion: "state your conclusion directly" },
+    { phrase: "to summarize", suggestion: "state directly" },
+    { phrase: "to wrap up", suggestion: "state directly" },
+    { phrase: "moving forward", suggestion: "remove" },
+    { phrase: "looking ahead", suggestion: "remove" },
+    { phrase: "at its core", suggestion: "remove" },
+    { phrase: "in essence", suggestion: "remove" },
+    { phrase: "at the heart of", suggestion: "remove" },
+    { phrase: "delve into", suggestion: "examine" },
+    { phrase: "delve deeper", suggestion: "examine more closely" },
+    { phrase: "shed light on", suggestion: "explain" },
+    { phrase: "paint a picture", suggestion: "describe" },
+  ]
+};
+
+/* ============================================
+   Chinese Detection Rules
+   ============================================ */
+const zhRules = {
+  filler: [
+    { phrase: "值得注意的是", suggestion: "直接陈述要点" },
+    { phrase: "需要指出的是", suggestion: "直接陈述" },
+    { phrase: "众所周知", suggestion: "删除或提供来源" },
+    { phrase: "毋庸置疑", suggestion: "删除" },
+    { phrase: "不言而喻", suggestion: "删除" },
+    { phrase: "众所周知的是", suggestion: "删除或提供来源" },
+    { phrase: "必须指出", suggestion: "直接陈述" },
+    { phrase: "需要强调的是", suggestion: "直接陈述" },
+    { phrase: "不得不说", suggestion: "直接陈述" },
+    { phrase: "事实上", suggestion: "删除" },
+    { phrase: "实际上", suggestion: "删除" },
+    { phrase: "从本质上讲", suggestion: "删除" },
+    { phrase: "从根本上说", suggestion: "删除" },
+    { phrase: "从某种意义上来说", suggestion: "删除" },
+    { phrase: "从某种意义上讲", suggestion: "删除" },
+    { phrase: "在某种意义上", suggestion: "删除" },
+    { phrase: "换句话说", suggestion: "删除" },
+    { phrase: "简而言之", suggestion: "删除" },
+    { phrase: "综上所述", suggestion: "直接总结" },
+    { phrase: "总而言之", suggestion: "直接总结" },
+    { phrase: "由此可见", suggestion: "删除" },
+    { phrase: "显而易见", suggestion: "删除" },
+    { phrase: "不言自明", suggestion: "删除" },
+    { phrase: "众所周知地", suggestion: "删除" },
+    { phrase: "众所周知地是", suggestion: "删除" },
+    { phrase: "众所周知地知道", suggestion: "删除" },
+    { phrase: "有必要指出", suggestion: "直接陈述" },
+    { phrase: "有必要强调", suggestion: "直接陈述" },
+    { phrase: "值得特别指出的是", suggestion: "直接陈述" },
+    { phrase: "大家知道", suggestion: "删除" },
+  ],
+  cliche: [
+    { phrase: "颠覆性", suggestion: "描述具体改变" },
+    { phrase: "革命性", suggestion: "描述具体改变" },
+    { phrase: "划时代", suggestion: "描述具体意义" },
+    { phrase: "前所未有", suggestion: "描述具体新意" },
+    { phrase: "独树一帜", suggestion: "描述具体特点" },
+    { phrase: "独具匠心", suggestion: "描述具体特点" },
+    { phrase: "别具一格", suggestion: "描述具体特点" },
+    { phrase: "引领潮流", suggestion: "描述具体影响" },
+    { phrase: "与时俱进", suggestion: "删除" },
+    { phrase: "日新月异", suggestion: "描述具体变化" },
+    { phrase: "蓬勃发展", suggestion: "描述具体发展" },
+    { phrase: "蒸蒸日上", suggestion: "描述具体发展" },
+    { phrase: "欣欣向荣", suggestion: "描述具体发展" },
+    { phrase: "突飞猛进", suggestion: "描述具体进步" },
+    { phrase: "一日千里", suggestion: "描述具体进步" },
+    { phrase: "举世瞩目", suggestion: "描述具体影响" },
+    { phrase: "享誉全球", suggestion: "描述具体成就" },
+    { phrase: "首屈一指", suggestion: "描述具体优势" },
+    { phrase: "名列前茅", suggestion: "描述具体排名" },
+    { phrase: "无可比拟", suggestion: "描述具体优势" },
+    { phrase: "无与伦比", suggestion: "描述具体优势" },
+    { phrase: "出类拔萃", suggestion: "描述具体优势" },
+    { phrase: "卓尔不群", suggestion: "描述具体优势" },
+    { phrase: "鹤立鸡群", suggestion: "描述具体优势" },
+    { phrase: "遥遥领先", suggestion: "描述具体领先之处" },
+    { phrase: "独占鳌头", suggestion: "描述具体优势" },
+    { phrase: "行业领先", suggestion: "描述具体优势" },
+    { phrase: "世界一流", suggestion: "描述具体水平" },
+  ],
+  hedging: [
+    { phrase: "在一定程度上", suggestion: "明确程度" },
+    { phrase: "可以说", suggestion: "直接陈述" },
+    { phrase: "某种程度上", suggestion: "明确程度" },
+    { phrase: "从某种程度上", suggestion: "明确程度" },
+    { phrase: "或许", suggestion: "明确表态" },
+    { phrase: "也许", suggestion: "明确表态" },
+    { phrase: "可能", suggestion: "明确表态" },
+    { phrase: "大概", suggestion: "明确表态" },
+    { phrase: "似乎", suggestion: "明确表态" },
+    { phrase: "好像", suggestion: "明确表态" },
+    { phrase: "看起来", suggestion: "明确表态" },
+    { phrase: "据称", suggestion: "提供来源" },
+    { phrase: "据说", suggestion: "提供来源" },
+    { phrase: "一般认为", suggestion: "提供来源" },
+    { phrase: "普遍认为", suggestion: "提供来源" },
+    { phrase: "有人认为", suggestion: "明确观点" },
+    { phrase: "不少人认为", suggestion: "提供来源" },
+    { phrase: "有观点认为", suggestion: "明确观点" },
+    { phrase: "有分析认为", suggestion: "提供来源" },
+    { phrase: "有专家认为", suggestion: "提供来源" },
+    { phrase: "不难发现", suggestion: "直接陈述" },
+    { phrase: "不难看出", suggestion: "直接陈述" },
+    { phrase: "不难理解", suggestion: "直接陈述" },
+    { phrase: "不难想象", suggestion: "直接陈述" },
+    { phrase: "在一定程度上可以说", suggestion: "直接陈述" },
+    { phrase: "可以说在一定程度上", suggestion: "直接陈述" },
+    { phrase: "在某种程度上可以说", suggestion: "直接陈述" },
+    { phrase: "从某种程度上说", suggestion: "直接陈述" },
+    { phrase: "从一定程度上说", suggestion: "直接陈述" },
+  ],
+  hyperbole: [
+    { phrase: "绝对", suggestion: "删除或使用更精确的词" },
+    { phrase: "完全", suggestion: "删除" },
+    { phrase: "彻底", suggestion: "删除" },
+    { phrase: "史无前例", suggestion: "描述具体新意" },
+    { phrase: "前所未有", suggestion: "描述具体新意" },
+    { phrase: "空前绝后", suggestion: "描述具体意义" },
+    { phrase: "举世无双", suggestion: "描述具体优势" },
+    { phrase: "绝无仅有", suggestion: "描述具体特点" },
+    { phrase: "无与伦比", suggestion: "描述具体优势" },
+    { phrase: "登峰造极", suggestion: "描述具体水平" },
+    { phrase: "极致", suggestion: "描述具体程度" },
+    { phrase: "巅峰", suggestion: "描述具体水平" },
+    { phrase: "顶尖", suggestion: "描述具体水平" },
+    { phrase: "顶级", suggestion: "描述具体水平" },
+    { phrase: "终极", suggestion: "描述具体特点" },
+    { phrase: "完美", suggestion: "描述具体优点" },
+    { phrase: "无可挑剔", suggestion: "描述具体优点" },
+    { phrase: "无可非议", suggestion: "描述具体优点" },
+    { phrase: "毋庸置疑", suggestion: "删除" },
+    { phrase: "不容置疑", suggestion: "删除" },
+    { phrase: "毫无疑问", suggestion: "删除" },
+    { phrase: "毫无疑问地", suggestion: "删除" },
+    { phrase: "百分之百", suggestion: "删除" },
+    { phrase: "百分之百地", suggestion: "删除" },
+    { phrase: "万无一失", suggestion: "描述具体保障" },
+    { phrase: "天下第一", suggestion: "描述具体优势" },
+    { phrase: "独一无二", suggestion: "描述具体特点" },
+    { phrase: "空前", suggestion: "描述具体意义" },
+    { phrase: "绝后", suggestion: "描述具体意义" },
+    { phrase: "极致的", suggestion: "描述具体程度" },
+  ],
+  redundancy: [
+    { phrase: "回顾过去", suggestion: "回顾" },
+    { phrase: "展望未来", suggestion: "展望" },
+    { phrase: "免费赠送", suggestion: "赠送" },
+    { phrase: "免费赠送的", suggestion: "赠送的" },
+    { phrase: "首次第一次", suggestion: "首次" },
+    { phrase: "仍然还在", suggestion: "仍然" },
+    { phrase: "共同一起", suggestion: "共同" },
+    { phrase: "互相彼此", suggestion: "互相" },
+    { phrase: "大约差不多", suggestion: "大约" },
+    { phrase: "非常极其", suggestion: "非常" },
+    { phrase: "唯一独一", suggestion: "唯一" },
+    { phrase: "十分极其", suggestion: "十分" },
+    { phrase: "重复再次", suggestion: "重复" },
+    { phrase: "继续持续", suggestion: "继续" },
+    { phrase: "预计估计", suggestion: "预计" },
+    { phrase: "目前当前", suggestion: "目前" },
+    { phrase: "现在目前", suggestion: "现在" },
+    { phrase: "已经早已", suggestion: "已经" },
+    { phrase: "将来未来", suggestion: "将来" },
+    { phrase: "过去以往", suggestion: "过去" },
+    { phrase: "原因是因为", suggestion: "因为" },
+    { phrase: "目的是为了", suggestion: "为了" },
+    { phrase: "涉及到涉及", suggestion: "涉及" },
+    { phrase: "进行推进", suggestion: "推进" },
+    { phrase: "加以改进", suggestion: "改进" },
+    { phrase: "加以完善", suggestion: "完善" },
+    { phrase: "加以解决", suggestion: "解决" },
+    { phrase: "加以优化", suggestion: "优化" },
+    { phrase: "进行优化", suggestion: "优化" },
+  ],
+  metaphor: [
+    { phrase: "银弹", suggestion: "描述具体方案" },
+    { phrase: "破局", suggestion: "描述具体方法" },
+    { phrase: "赋能", suggestion: "支持 / 帮助" },
+    { phrase: "打通", suggestion: "连接 / 整合" },
+    { phrase: "闭环", suggestion: "完整流程" },
+    { phrase: "抓手", suggestion: "切入点" },
+    { phrase: "赛道", suggestion: "领域 / 行业" },
+    { phrase: "生态", suggestion: "系统 / 环境" },
+    { phrase: "矩阵", suggestion: "体系 / 结构" },
+    { phrase: "护城河", suggestion: "竞争优势" },
+    { phrase: "蓝海", suggestion: "新市场" },
+    { phrase: "红海", suggestion: "竞争激烈的市场" },
+    { phrase: "风口", suggestion: "机遇" },
+    { phrase: "痛点", suggestion: "问题" },
+    { phrase: "痒点", suggestion: "需求" },
+    { phrase: "引爆", suggestion: "推动" },
+    { phrase: "裂变", suggestion: "扩散" },
+    { phrase: "沉淀", suggestion: "积累" },
+    { phrase: "颗粒度", suggestion: "详细程度" },
+    { phrase: "底层逻辑", suggestion: "基本原理" },
+    { phrase: "顶层设计", suggestion: "整体规划" },
+    { phrase: "组合拳", suggestion: "综合措施" },
+    { phrase: "全链路", suggestion: "全流程" },
+    { phrase: "全场景", suggestion: "多场景" },
+    { phrase: "全渠道", suggestion: "多渠道" },
+    { phrase: "降维打击", suggestion: "竞争优势" },
+    { phrase: "升维思考", suggestion: "更高视角" },
+    { phrase: "心智占领", suggestion: "品牌认知" },
+    { phrase: "流量池", suggestion: "用户群" },
+    { phrase: "私域流量", suggestion: "自有用户" },
+  ],
+  structural: [
+    { phrase: "在当今快速发展的", suggestion: "直接切入主题" },
+    { phrase: "在当今快速发展的社会", suggestion: "直接切入主题" },
+    { phrase: "在当今快速发展的时代", suggestion: "直接切入主题" },
+    { phrase: "深入探讨", suggestion: "探讨" },
+    { phrase: "让我们来看看", suggestion: "直接开始" },
+    { phrase: "让我们来看一下", suggestion: "直接开始" },
+    { phrase: "让我们来分析", suggestion: "直接分析" },
+    { phrase: "让我们来了解", suggestion: "直接介绍" },
+    { phrase: "在当前形势下", suggestion: "删除" },
+    { phrase: "在当前环境下", suggestion: "删除" },
+    { phrase: "在当前背景下", suggestion: "删除" },
+    { phrase: "随着科技的不断发展", suggestion: "删除" },
+    { phrase: "随着社会的不断进步", suggestion: "删除" },
+    { phrase: "随着经济的快速发展", suggestion: "删除" },
+    { phrase: "随着互联网的普及", suggestion: "删除" },
+    { phrase: "在信息化时代", suggestion: "删除" },
+    { phrase: "在数字化时代", suggestion: "删除" },
+    { phrase: "在人工智能时代", suggestion: "删除" },
+    { phrase: "首先我们需要了解", suggestion: "直接开始" },
+    { phrase: "首先我们需要知道", suggestion: "直接开始" },
+    { phrase: "首先让我们来看", suggestion: "直接开始" },
+    { phrase: "接下来让我们", suggestion: "直接开始" },
+    { phrase: "下面让我们", suggestion: "直接开始" },
+    { phrase: "下面我们来", suggestion: "直接开始" },
+    { phrase: "下面我们来看", suggestion: "直接开始" },
+    { phrase: "下面我们来分析", suggestion: "直接分析" },
+    { phrase: "下面我们来探讨", suggestion: "直接探讨" },
+    { phrase: "不难发现", suggestion: "直接陈述" },
+    { phrase: "不难看出", suggestion: "直接陈述" },
+    { phrase: "总的来说", suggestion: "直接总结" },
+    { phrase: "整体来看", suggestion: "删除" },
+    { phrase: "从整体来看", suggestion: "删除" },
+  ]
+};
+
+/* ============================================
+   Example Texts
+   ============================================ */
+const exampleTexts = {
+  en: `In today's rapidly evolving digital landscape, it's important to note that innovative technologies are fundamentally transforming the way we work. The cutting-edge advancements in artificial intelligence represent a true paradigm shift that will be absolutely essential for businesses looking to stay competitive.
+
+Let's dive right in and explore how these groundbreaking solutions can help organizations leverage their existing capabilities to unlock their full potential. It's worth mentioning that many industry leaders have already embraced this transformative approach.
+
+At the end of the day, the ability to think outside the box and push the envelope is what separates world-class companies from the rest. It could be argued that those who fail to adopt these best practices will find themselves left behind in an increasingly competitive market.
+
+To some extent, the unprecedented growth we've witnessed is literally mind-blowing. The synergies created by these robust solutions are completely unique and represent a game-changer for the entire ecosystem. It goes without saying that stakeholders need to align on the value proposition before moving forward.
+
+As we navigate this complex terrain, it is clear that the holistic approach to digital transformation will be the silver bullet that organizations have been searching for. The deep dive into these actionable insights reveals that the low-hanging fruit has already been picked, and now it's time to truly innovate and disrupt the status quo.
+
+In conclusion, the unprecedented opportunities that lie ahead are absolutely incredible. The end result of embracing these cutting-edge strategies will be a completely transformative journey that empowers teams to collaborate together and achieve extraordinary results that have never been seen before.`,
+
+  zh: `在当今快速发展的数字化时代，值得注意的是，人工智能技术正在从根本上改变我们的工作方式。这些颠覆性的技术进步代表了一场真正的革命性变革，对于希望保持竞争力的企业来说，绝对是至关重要的。
+
+让我们来深入探讨一下，这些划时代的解决方案如何帮助企业赋能现有能力，打通业务闭环，实现全链路的数字化转型。需要指出的是，许多行业领军企业已经率先拥抱了这一变革趋势。
+
+从某种程度上说，我们目睹的前所未有的增长确实是令人叹为观止的。这些顶级方案所创造的协同效应是独一无二的，堪称整个生态系统的破局之道。毋庸置疑，各利益相关方需要在推进之前就价值主张达成共识。
+
+随着科技的不断发展，不难发现，全面数字化的顶层设计将成为企业苦苦寻找的银弹。对这些核心要点的深入分析表明，容易摘到的果实已经被摘走了，现在是时候真正创新，颠覆现状了。
+
+综上所述，展望未来，这些前所未有的机遇绝对是令人难以置信的。拥抱这些前沿战略的最终结果，将是一段彻底的变革之旅，赋能团队共同协作，取得前所未有的非凡成就。`
+};
+
+/* ============================================
+   Category Metadata
+   ============================================ */
+const categoryMeta = {
+  filler:     { color: 'var(--cat-filler)',     icon: '&#9679;' },
+  cliche:     { color: 'var(--cat-cliche)',     icon: '&#9679;' },
+  hedging:    { color: 'var(--cat-hedging)',    icon: '&#9679;' },
+  hyperbole:  { color: 'var(--cat-hyperbole)',  icon: '&#9679;' },
+  redundancy: { color: 'var(--cat-redundancy)', icon: '&#9679;' },
+  metaphor:   { color: 'var(--cat-metaphor)',   icon: '&#9679;' },
+  structural: { color: 'var(--cat-structural)', icon: '&#9679;' },
+};
+
+const categoryKeys = ['filler', 'cliche', 'hedging', 'hyperbole', 'redundancy', 'metaphor', 'structural'];
+
+/* ============================================
+   Detection Engine
+   ============================================ */
+function detectLanguage(text) {
+  // Simple heuristic: count Chinese characters vs Latin characters
+  const zhChars = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+  const enChars = (text.match(/[a-zA-Z]/g) || []).length;
+  return zhChars > enChars ? 'zh' : 'en';
+}
+
+function detectSlop(text) {
+  const lang = detectLanguage(text);
+  const rules = lang === 'zh' ? zhRules : enRules;
+  const findings = [];
+
+  for (const cat of categoryKeys) {
+    const catRules = rules[cat] || [];
+    for (const rule of catRules) {
+      const phrase = rule.phrase;
+      let idx = text.toLowerCase().indexOf(phrase.toLowerCase());
+      while (idx !== -1) {
+        findings.push({
+          phrase: text.substring(idx, idx + phrase.length),
+          originalPhrase: phrase,
+          category: cat,
+          index: idx,
+          length: phrase.length,
+          suggestion: rule.suggestion,
+          lang: lang
+        });
+        // Search for next occurrence after this one
+        idx = text.toLowerCase().indexOf(phrase.toLowerCase(), idx + phrase.length);
+      }
+    }
+  }
+
+  // Sort by position in text
+  findings.sort((a, b) => a.index - b.index);
+  return findings;
+}
+
+function calculateScore(findings, textLength) {
+  if (textLength === 0) return 0;
+  // Normalize per 1000 characters
+  const normalized = (findings.length / textLength) * 1000;
+  // Scale to 0-10 with diminishing returns
+  // Use a logarithmic scale for more nuanced scoring
+  const score = Math.min(10, normalized * 1.2);
+  return Math.round(score * 10) / 10;
+}
+
+function calculatePurity(findings, textLength) {
+  if (textLength === 0) return 100;
+  const slopChars = findings.reduce((sum, f) => sum + f.length, 0);
+  const purity = ((textLength - slopChars) / textLength) * 100;
+  return Math.round(purity * 10) / 10;
+}
+
+/* ============================================
+   Rendering
+   ============================================ */
+function renderHighlightedText(text, findings, filterCats) {
+  if (findings.length === 0) return escapeHtml(text);
+
+  // Build segments: non-slop text and slop marks
+  const segments = [];
+  let lastEnd = 0;
+
+  for (const f of findings) {
+    if (!filterCats.has(f.category)) {
+      // Skip filtered categories but still include text
+      continue;
+    }
+    if (f.index >= lastEnd) {
+      // Add text before this finding
+      if (f.index > lastEnd) {
+        segments.push({ type: 'text', content: text.substring(lastEnd, f.index) });
+      }
+      segments.push({ type: 'slop', finding: f });
+      lastEnd = f.index + f.length;
+    }
+  }
+
+  // Add remaining text
+  if (lastEnd < text.length) {
+    segments.push({ type: 'text', content: text.substring(lastEnd) });
+  }
+
+  // If all filtered out, return plain text
+  if (segments.length === 0) return escapeHtml(text);
+
+  let html = '';
+  for (const seg of segments) {
+    if (seg.type === 'text') {
+      html += escapeHtml(seg.content);
+    } else {
+      const f = seg.finding;
+      const catLabel = t('cat' + capitalize(f.category));
+      html += `<span class="slop-mark" data-cat="${f.category}">${escapeHtml(f.phrase)}<span class="slop-tooltip"><div class="slop-tooltip-cat" style="color:${categoryMeta[f.category].color}">${catLabel}</div><div class="slop-tooltip-suggestion">${t('cleanBtn').replace(/.*\uFE0F\s*/, '')}: ${escapeHtml(f.suggestion)}</div></span></span>`;
+    }
+  }
+
+  return html;
+}
+
+function renderFindingsList(findings, filterCats) {
+  const container = document.getElementById('findingsList');
+  let html = '';
+
+  for (const cat of categoryKeys) {
+    const catFindings = findings.filter(f => f.category === cat);
+    if (catFindings.length === 0) continue;
+
+    const catLabel = t('cat' + capitalize(cat));
+    const color = categoryMeta[cat].color;
+
+    html += `<div class="findings-group" data-cat="${cat}">`;
+    html += `<div class="findings-group-title" style="color:${color}">${catLabel} <span class="findings-group-count">${catFindings.length}</span></div>`;
+
+    for (const f of catFindings) {
+      html += `<div class="finding-item">`;
+      html += `<span class="finding-phrase">"${escapeHtml(f.phrase)}"</span>`;
+      html += `<span class="finding-suggestion">&rarr; ${escapeHtml(f.suggestion)}</span>`;
+      html += `</div>`;
+    }
+
+    html += `</div>`;
+  }
+
+  if (!html) {
+    html = `<div class="empty-state"><div class="empty-state-text">${t('noFindings')}</div></div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function renderCategoryFilters(findings) {
+  const container = document.getElementById('categoryFilters');
+  const counts = {};
+  for (const cat of categoryKeys) counts[cat] = 0;
+  for (const f of findings) counts[f.category]++;
+
+  let html = `<span class="cat-filter ${activeCategories.size === categoryKeys.length ? 'active' : ''}" data-cat="all" onclick="toggleFilter('all')"><span class="cat-dot" style="background:var(--accent-1)"></span>${t('catAll')} (${findings.length})</span>`;
+
+  for (const cat of categoryKeys) {
+    const catLabel = t('cat' + capitalize(cat));
+    const isActive = activeCategories.has(cat);
+    html += `<span class="cat-filter ${isActive ? 'active' : ''}" data-cat="${cat}" onclick="toggleFilter('${cat}')"><span class="cat-dot"></span>${catLabel} (${counts[cat]})</span>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function updateStats(score, count, purity, wordCount) {
+  const scoreEl = document.getElementById('statScore');
+  const countEl = document.getElementById('statCount');
+  const purityEl = document.getElementById('statPurity');
+  const wordsEl = document.getElementById('statWords');
+  const scoreBar = document.getElementById('scoreBar');
+
+  scoreEl.textContent = score;
+  countEl.textContent = count;
+  purityEl.textContent = purity + '%';
+  wordsEl.textContent = wordCount;
+
+  // Score color class
+  scoreEl.className = 'stat-value';
+  scoreBar.className = 'score-bar-fill';
+  if (score >= 7) {
+    scoreEl.classList.add('score-high');
+    scoreBar.classList.add('high');
+  } else if (score >= 4) {
+    scoreEl.classList.add('score-medium');
+    scoreBar.classList.add('medium');
+  } else {
+    scoreEl.classList.add('score-low');
+    scoreBar.classList.add('low');
+  }
+
+  scoreBar.style.width = (score * 10) + '%';
+}
+
+/* ============================================
+   Main Scan Function
+   ============================================ */
+function scanText() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) {
+    showToast(t('toastNoText'), 'info');
+    return;
+  }
+
+  const findings = detectSlop(text);
+  const textLength = text.length;
+  const score = calculateScore(findings, textLength);
+  const purity = calculatePurity(findings, textLength);
+
+  // Count words/characters
+  const lang = detectLanguage(text);
+  let wordCount;
+  if (lang === 'zh') {
+    wordCount = text.replace(/\s/g, '').length;
+  } else {
+    wordCount = text.split(/\s+/).filter(w => w.length > 0).length;
+  }
+
+  // Store results
+  lastResults = { text, findings, score, purity, wordCount, lang };
+
+  // Update UI
+  updateStats(score, findings.length, purity, wordCount);
+
+  // Show panels
+  document.getElementById('filterPanel').style.display = 'block';
+  document.getElementById('findingsPanel').style.display = 'block';
+  document.getElementById('btnClean').style.display = 'flex';
+
+  // Render
+  renderCategoryFilters(findings);
+  renderResultText();
+  renderFindingsList(findings, activeCategories);
+
+  // Toast
+  const msg = t('toastScanDone').replace('{n}', findings.length);
+  showToast(msg, findings.length > 0 ? 'info' : 'success');
+}
+
+function renderResultText() {
+  if (!lastResults) return;
+  const resultEl = document.getElementById('resultText');
+  const highlighted = renderHighlightedText(lastResults.text, lastResults.findings, activeCategories);
+  resultEl.innerHTML = highlighted || `<div class="empty-state"><div class="empty-state-text">${t('emptyState')}</div></div>`;
+}
+
+/* ============================================
+   Category Filter
+   ============================================ */
+function toggleFilter(cat) {
+  if (cat === 'all') {
+    if (activeCategories.size === categoryKeys.length) {
+      // Deselect all
+      activeCategories.clear();
+    } else {
+      // Select all
+      activeCategories = new Set(categoryKeys);
+    }
+  } else {
+    if (activeCategories.has(cat)) {
+      activeCategories.delete(cat);
+    } else {
+      activeCategories.add(cat);
+    }
+  }
+
+  // Update filter buttons
+  renderCategoryFilters(lastResults ? lastResults.findings : []);
+  renderResultText();
+}
+
+/* ============================================
+   Clean Text (One-Click Purify)
+   ============================================ */
+function cleanText() {
+  if (!lastResults || lastResults.findings.length === 0) return;
+
+  let cleaned = lastResults.text;
+  // Remove findings in reverse order to preserve indices
+  const sorted = [...lastResults.findings].sort((a, b) => b.index - a.index);
+  for (const f of sorted) {
+    cleaned = cleaned.substring(0, f.index) + cleaned.substring(f.index + f.length);
+  }
+
+  // Clean up extra whitespace
+  cleaned = cleaned.replace(/\s{2,}/g, ' ').replace(/^\s+|\s+$/gm, '').trim();
+
+  // Put cleaned text back into input
+  document.getElementById('inputText').value = cleaned;
+  updateCharCount();
+
+  // Re-scan
+  scanText();
+
+  const msg = t('toastCleanDone').replace('{n}', sorted.length);
+  showToast(msg, 'success');
+}
+
+/* ============================================
+   Export Functions
+   ============================================ */
+function toggleExportMenu() {
+  const menu = document.getElementById('exportMenu');
+  menu.classList.toggle('active');
+}
+
+function exportAs(format) {
+  if (!lastResults) {
+    showToast(t('toastNoText'), 'info');
+    return;
+  }
+
+  document.getElementById('exportMenu').classList.remove('active');
+
+  let content = '';
+  let filename = `slopscan-report.${format}`;
+  let mimeType = 'text/plain';
+
+  if (format === 'txt') {
+    content = `SlopScan Report\n`;
+    content += `=============\n\n`;
+    content += `Score: ${lastResults.score}/10\n`;
+    content += `Detections: ${lastResults.findings.length}\n`;
+    content += `Purity: ${lastResults.purity}%\n`;
+    content += `Word Count: ${lastResults.wordCount}\n\n`;
+    content += `--- Findings ---\n\n`;
+    for (const cat of categoryKeys) {
+      const catFindings = lastResults.findings.filter(f => f.category === cat);
+      if (catFindings.length === 0) continue;
+      content += `[${cat}]\n`;
+      for (const f of catFindings) {
+        content += `  "${f.phrase}" -> ${f.suggestion}\n`;
+      }
+      content += `\n`;
+    }
+    content += `--- Cleaned Text ---\n\n`;
+    content = content + cleanTextContent(lastResults.text, lastResults.findings);
+  } else if (format === 'json') {
+    const data = {
+      score: lastResults.score,
+      detections: lastResults.findings.length,
+      purity: lastResults.purity,
+      wordCount: lastResults.wordCount,
+      language: lastResults.lang,
+      findings: lastResults.findings.map(f => ({
+        phrase: f.phrase,
+        category: f.category,
+        suggestion: f.suggestion,
+        index: f.index
+      })),
+      cleanedText: cleanTextContent(lastResults.text, lastResults.findings)
+    };
+    content = JSON.stringify(data, null, 2);
+    mimeType = 'application/json';
+  } else if (format === 'md') {
+    content = `# SlopScan Report\n\n`;
+    content += `| Metric | Value |\n|--------|-------|\n`;
+    content += `| Score | ${lastResults.score}/10 |\n`;
+    content += `| Detections | ${lastResults.findings.length} |\n`;
+    content += `| Purity | ${lastResults.purity}% |\n`;
+    content += `| Word Count | ${lastResults.wordCount} |\n\n`;
+    content += `## Findings\n\n`;
+    for (const cat of categoryKeys) {
+      const catFindings = lastResults.findings.filter(f => f.category === cat);
+      if (catFindings.length === 0) continue;
+      content += `### ${cat}\n\n`;
+      for (const f of catFindings) {
+        content += `- **"${f.phrase}"** \u2192 ${f.suggestion}\n`;
+      }
+      content += `\n`;
+    }
+    content += `## Cleaned Text\n\n`;
+    content += cleanTextContent(lastResults.text, lastResults.findings);
+  }
+
+  downloadFile(content, filename, mimeType);
+  const msg = t('toastExportDone').replace('{fmt}', format.toUpperCase());
+  showToast(msg, 'success');
+}
+
+function cleanTextContent(text, findings) {
+  let cleaned = text;
+  const sorted = [...findings].sort((a, b) => b.index - a.index);
+  for (const f of sorted) {
+    cleaned = cleaned.substring(0, f.index) + cleaned.substring(f.index + f.length);
+  }
+  cleaned = cleaned.replace(/\s{2,}/g, ' ').replace(/^\s+|\s+$/gm, '').trim();
+  return cleaned;
+}
+
+function downloadFile(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================
+   Example Text
+   ============================================ */
+function loadExample(lang) {
+  document.getElementById('inputText').value = exampleTexts[lang];
+  updateCharCount();
+  showToast(lang === 'en' ? 'English example loaded.' : '中文示例已加载。', 'info');
+}
+
+/* ============================================
+   Clear
+   ============================================ */
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('resultText').innerHTML = `<div class="empty-state"><div class="empty-state-icon">&#128196;</div><div class="empty-state-text">${t('emptyState')}</div></div>`;
+  document.getElementById('statScore').textContent = '--';
+  document.getElementById('statCount').textContent = '--';
+  document.getElementById('statPurity').textContent = '--';
+  document.getElementById('statWords').textContent = '--';
+  document.getElementById('scoreBar').style.width = '0%';
+  document.getElementById('scoreBar').className = 'score-bar-fill';
+  document.getElementById('statScore').className = 'stat-value';
+  document.getElementById('filterPanel').style.display = 'none';
+  document.getElementById('findingsPanel').style.display = 'none';
+  document.getElementById('btnClean').style.display = 'none';
+  document.getElementById('findingsList').innerHTML = '';
+  lastResults = null;
+  activeCategories = new Set(categoryKeys);
+  updateCharCount();
+  showToast(t('toastCleared'), 'info');
+}
+
+/* ============================================
+   Theme Toggle
+   ============================================ */
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  document.getElementById('themeIcon').innerHTML = currentTheme === 'dark' ? '&#9790;' : '&#9728;';
+}
+
+/* ============================================
+   Language Toggle
+   ============================================ */
+function toggleLang() {
+  currentLang = currentLang === 'en' ? 'zh' : 'en';
+  document.getElementById('langLabel').textContent = currentLang === 'en' ? 'EN / 中' : '中 / EN';
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  applyI18n();
+}
+
+function applyI18n() {
+  const dict = i18n[currentLang];
+  // Text content
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+  // Placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (dict[key]) el.placeholder = dict[key];
+  });
+  // Re-render findings list and filters if results exist
+  if (lastResults) {
+    renderCategoryFilters(lastResults.findings);
+    renderResultText();
+    renderFindingsList(lastResults.findings, activeCategories);
+  }
+}
+
+/* ============================================
+   Help Modal
+   ============================================ */
+function showHelp() {
+  const modal = document.getElementById('helpModal');
+  const body = document.getElementById('helpBody');
+
+  const d = i18n[currentLang];
+  let html = `<p>${d.helpIntro}</p>`;
+
+  html += `<h3>${d.helpHowTo}</h3>`;
+  html += `<ol style="padding-left:20px;">`;
+  for (let i = 1; i <= 6; i++) {
+    html += `<li>${d['helpStep' + i]}</li>`;
+  }
+  html += `</ol>`;
+
+  html += `<h3>${d.helpScoring}</h3>`;
+  html += `<p>${d.helpScoringDesc}</p>`;
+
+  html += `<h3>${d.helpCategories}</h3>`;
+  for (const cat of categoryKeys) {
+    const color = categoryMeta[cat].color;
+    html += `<div class="help-cat-item">`;
+    html += `<div class="help-cat-dot" style="background:${color}"></div>`;
+    html += `<div><div class="help-cat-name">${d['cat' + capitalize(cat)]}</div>`;
+    html += `<div class="help-cat-desc">${d['cat' + capitalize(cat) + 'Desc']}</div></div>`;
+    html += `</div>`;
+  }
+
+  body.innerHTML = html;
+  modal.classList.add('active');
+}
+
+function closeHelp() {
+  document.getElementById('helpModal').classList.remove('active');
+}
+
+// Close modal on overlay click
+document.getElementById('helpModal').addEventListener('click', function(e) {
+  if (e.target === this) closeHelp();
+});
+
+// Close modal on Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeHelp();
+});
+
+/* ============================================
+   Toast Notifications
+   ============================================ */
+function showToast(message, type) {
+  type = type || 'info';
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.animation = 'toastOut 0.3s ease forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+/* ============================================
+   Character Count
+   ============================================ */
+function updateCharCount() {
+  const text = document.getElementById('inputText').value;
+  document.getElementById('charCount').textContent = text.length;
+}
+
+document.getElementById('inputText').addEventListener('input', updateCharCount);
+
+/* ============================================
+   Close dropdown on outside click
+   ============================================ */
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.dropdown-wrapper')) {
+    document.getElementById('exportMenu').classList.remove('active');
+  }
+});
+
+/* ============================================
+   Utility Functions
+   ============================================ */
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.appendChild(document.createTextNode(str));
+  return div.innerHTML;
+}
+
+function t(key) {
+  return i18n[currentLang][key] || key;
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/* ============================================
+   Initialize
+   ============================================ */
+applyI18n();
+updateCharCount();
+</script>
+</body>
+</html>
